@@ -113,9 +113,9 @@ function formatShoppingList(plan: BasketPlan, change: BasketChange, heading: str
   ].join("");
 }
 
-/** "Fresh:", "Cupboard Ingredients:", "Staples:" and "Unmatched:" with their items; empty groups left out. */
+/** "Fresh:", "Cupboard Ingredients:", "Staples:", "Extras:" and "Unmatched:" with their items; empty groups left out. */
 export function shoppingList(plan: BasketPlan, change: BasketChange): string[] {
-  const groups: ShoppingGroup[] = ["Fresh", "Cupboard Ingredients", "Staples"];
+  const groups: ShoppingGroup[] = ["Fresh", "Cupboard Ingredients", "Staples", "Extras"];
   const item = (p: PlannedProduct) => {
     const title = plan.recorded.products.find((r) => r.id === p.id)?.title ?? p.title;
     return title ? `${p.quantity} × ${title}: ${p.covers.join(", ")}` : `${p.quantity} × ${p.covers.join(", ")}`;

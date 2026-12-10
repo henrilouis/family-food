@@ -20,14 +20,17 @@ export type Match = {
   title?: string;
 };
 
-/** What `food basket fill` reads: the skill's Matches, and the Cupboard Ingredients at home (webshop ids). */
-export type BasketInput = { lines: Match[]; haveAtHome?: number[] };
+/** A one-off product for this week that no Recipe or Staple asks for ("falafel for Wednesday"); no product makes it a free-text note. */
+export type Extra = { name: string; product?: number | null; title?: string; quantity?: number };
+
+/** What `food basket fill` reads: the skill's Matches, the Cupboard Ingredients at home (webshop ids) and this week's Extras. */
+export type BasketInput = { lines: Match[]; haveAtHome?: number[]; extras?: Extra[] };
 
 /** The skill's list doesn't fit the Week Menu. */
 export class BasketInputError extends UserError {}
 
-/** Where a product goes in the shopping list: Fresh or Cupboard Ingredients for a Recipe, Staples when only a Staple needs it. */
-export type ShoppingGroup = "Fresh" | "Cupboard Ingredients" | "Staples";
+/** Where a product goes in the shopping list: Fresh or Cupboard Ingredients for a Recipe, else Staples or Extras by what needs it. */
+export type ShoppingGroup = "Fresh" | "Cupboard Ingredients" | "Staples" | "Extras";
 
 export type PlannedProduct = {
   id: number;
@@ -58,17 +61,17 @@ export type BasketPlan = {
 /**
  * Works out what the Locked Week Menu starting on `weekStart` needs from AH: each ingredient line as written,
  * ×2 on a Double cook day (×1 for a Recipe written for both days), nothing for a Double 2nd day or the Free Day, nor for an optional line the list has no
- * entry for (an entry means the adult asked for it); plus the Staples;
+ * entry for (an entry means the adult asked for it); plus the Staples and this week's Extras;
  * summed per product, then rounded to whole packs; without Always in House items and what is at home.
  */
 export async function planBasket(vault: string, weekStart: string, input: BasketInput): Promise<BasketPlan> {
   const { note, lines } = await weekLines(vault, weekStart);
   const problems: string[] = [];
   const used = new Set<Match>();
-  type Sum = { total: number; fresh: boolean; recipe: boolean; covers: string[]; title: string | null };
+  type Sum = { total: number; fresh: boolean; recipe: boolean; staple: boolean; covers: string[]; title: string | null };
   const products = new Map<number, Sum>();
   const product = (id: number) =>
-    products.get(id) ?? products.set(id, { total: 0, fresh: true, recipe: false, covers: [], title: null }).get(id)!;
+    products.get(id) ?? products.set(id, { total: 0, fresh: true, recipe: false, staple: false, covers: [], title: null }).get(id)!;
   const notes: { name: string; amounts: Map<string, number> }[] = [];
   const optional = new Set<string>();
   const haveAtHome = new Set<string>();
@@ -116,6 +119,13 @@ export async function planBasket(vault: string, weekStart: string, input: Basket
     sum.title ??= match.title ?? null;
     if (!sum.covers.some((covered) => sameIngredient(covered, name))) sum.covers.push(name);
   }
+  const extras = input.extras ?? [];
+  for (const [i, extra] of extras.entries()) {
+    if (typeof extra?.name !== "string" || !extra.name.trim()) problems.push(`extra ${i + 1} has no name`);
+    else if (extra.quantity !== undefined && !(Number.isInteger(extra.quantity) && extra.quantity > 0)) {
+      problems.push(`extra "${extra.name}" has quantity ${extra.quantity}; expected a whole number above 0`);
+    }
+  }
   for (const match of input.lines) {
     if (!used.has(match)) problems.push(`${match.recipe}: "${match.line}" is not an ingredient line of a Recipe bought this week`);
   }
@@ -127,24 +137,33 @@ export async function planBasket(vault: string, weekStart: string, input: Basket
     const sum = product(staple.product);
     sum.total += staple.quantity;
     sum.title ??= staple.title;
+    sum.staple = true;
     sum.covers.push(`${staple.name} (Staple)`);
+  }
+  for (const extra of extras) {
+    if (!extra.product) continue;
+    const sum = product(extra.product);
+    sum.total += extra.quantity ?? 1;
+    sum.title ??= extra.title ?? null;
+    sum.covers.push(`${extra.name} (Extra)`);
   }
 
   return {
     weekStart,
     file: note.file,
-    products: [...products].map(([id, { total, fresh, recipe, covers, title }]) => ({
+    products: [...products].map(([id, { total, fresh, recipe, staple, covers, title }]) => ({
       id,
       quantity: wholePacks(total, fresh),
       covers,
       title,
-      group: !recipe ? "Staples" : fresh ? "Fresh" : "Cupboard Ingredients",
+      group: !recipe ? (staple ? "Staples" : "Extras") : fresh ? "Fresh" : "Cupboard Ingredients",
     })),
     notes: [
       ...notes.map(({ name, amounts }) =>
         amounts.size ? `${name} (${[...amounts].map(([unit, q]) => [quantityText(q), unit].filter(Boolean).join(" ")).join(" + ")})` : name,
       ),
       ...staples.filter((staple) => staple.product === null).map((staple) => `${staple.name} (Staple ×${staple.quantity})`),
+      ...extras.filter((extra) => !extra.product).map((extra) => `${extra.name} (Extra ×${extra.quantity ?? 1})`),
     ],
     optional: [...optional],
     haveAtHome: [...haveAtHome],
@@ -181,6 +200,7 @@ function quantityText(q: number): string {
 /** Reads the skill's list from a JSON file. */
 export async function readBasketInput(file: string): Promise<BasketInput> {
   const input = (await readJsonFile(file, "a JSON list of Matches")) as BasketInput;
-  if (!Array.isArray(input?.lines)) throw new BasketInputError(`${file}: expected {"lines": [...], "haveAtHome": [...]}`);
+  if (!Array.isArray(input?.lines)) throw new BasketInputError(`${file}: expected {"lines": [...], "haveAtHome": [...], "extras": [...]}`);
+  if (input.extras !== undefined && !Array.isArray(input.extras)) throw new BasketInputError(`${file}: "extras" must be a list`);
   return input;
 }

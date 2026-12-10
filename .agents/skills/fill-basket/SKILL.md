@@ -91,9 +91,13 @@ Done when the adult has replied.
 
 Done when Products.md holds every confirmed new match and you have the `haveAtHome` ids.
 
+### Extras
+
+An **Extra** is a one-off product the adult wants this week that no Recipe or Staple asks for ("store-bought falafel for Wednesday"; also the Week Menu's `## Notes` may name one). Find its product by the [matching order](#matching-order) from step 3 (previously bought, then lowest unit price), name it in the step 4 message under "Extras", and pass it as `{ name, product, title, quantity }` (quantity in whole packs, 1 when left out; `product` null makes it a free-text note). The CLI doesn't remember Extras: pass them again on every run for the week, or a later run takes them out. Something wanted every week belongs in `Staples.md` instead.
+
 ### 6. Fill the Basket
 
-Write `{ "lines": [entries…], "haveAtHome": [ids…] }` to a temp JSON file. Tell the adult a browser window may open for the AH login, then run `food basket fill --week <week_start> <file>` with a long timeout (10 minutes): on an expired login the CLI opens the login itself, once. Run it once; a retry is the adult's call.
+Write `{ "lines": [entries…], "haveAtHome": [ids…], "extras": [extras…] }` to a temp JSON file. Tell the adult a browser window may open for the AH login, then run `food basket fill --week <week_start> <file>` with a long timeout (10 minutes): on an expired login the CLI opens the login itself, once. Run it once; a retry is the adult's call.
 
 - **Exit 0**: Mijn lijst is filled (or the placed order already has everything), and what an earlier run added that is no longer needed is taken out ("No longer needed, removed from Mijn lijst"). When the week's order was open for changes in the AH app, the products went straight into that order and the notes into Mijn lijst, and what is no longer needed is listed for the adult to remove there; the report ends with when to submit it. Show the report as printed.
 - **Exit 2**: nothing was written to AH. Show the adult the whole output: it starts with the reason (order already placed, an order for another week open for changes in the AH app, login failed, AH ordering down) and holds the add-multiple links, the shopping list, or what to change in Mijn bestellingen. For an order of another week open for changes, the adult submits it or undoes its changes in the app; then run step 6 again.

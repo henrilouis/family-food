@@ -56,6 +56,10 @@ _Avoid_: Final, confirmed
 A food or drink item bought regularly regardless of the Week Menu (breakfast, lunch, snacks, the children's food), such as Greek yoghurt, milk, cheese and bread toppings. Each Staple is either a **Weekly Staple** (in every Basket) or an **Ask Staple** (asked about at each Planning Session). Household non-food is not a Staple.
 _Avoid_: Regulars, basics
 
+**Extra**:
+A one-off product an adult wants in one week's Basket that no Recipe or Staple asks for, such as store-bought falafel for a dinner.
+_Avoid_: Add-on, one-off Staple
+
 **Basket**:
 The not-yet-placed Albert Heijn order, filled from the Week Menu and Staples and checked out by a human.
 _Avoid_: Cart, order (before checkout)

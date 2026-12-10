@@ -70,9 +70,9 @@ async function basketBox(catalogue: AhProduct[]) {
   const mode = (state: Record<string, unknown>) => writeFile(path.join(ah, "mode.json"), JSON.stringify(state));
 
   /** Runs `food basket fill` for the week of 28 Nov with the skill's matches. */
-  const fill = async (matches: Match[], haveAtHome: number[] = []) => {
+  const fill = async (matches: Match[], haveAtHome: number[] = [], extras?: unknown[]) => {
     const input = path.join(box.configDir, "..", "matches.json");
-    await writeFile(input, JSON.stringify({ lines: matches, haveAtHome }));
+    await writeFile(input, JSON.stringify({ lines: matches, haveAtHome, extras }));
     return box.run(["basket", "fill", "--week", WEEK, input], { now: "2026-11-26T20:00" });
   };
 
@@ -203,6 +203,41 @@ describe("food basket fill", () => {
     expect(result.stderr).toBe("");
     expect(result.code).toBe(0);
     expect(quantities(await box.basket())).toEqual({ 1: 2, 2: 2, 4: 1, 5: 2 });
+  });
+
+  test("adds this week's Extras, products no Recipe or Staple asks for, and notes for those without a product", async () => {
+    const box = await basketBox([
+      { webshopId: 2, title: "AH Eieren 10 stuks", priceBeforeBonus: 3.49 },
+      { webshopId: 7, title: "AH Terra Biologische falafel 325 g", priceBeforeBonus: 2.45 },
+    ]);
+    await box.recipe("Shakshuka", ["*1* egg"]);
+    await box.weekMenu([["Shakshuka", "", ""]]);
+
+    const result = await box.fill(
+      [{ recipe: "Shakshuka", line: "1 egg", product: 2, packFraction: 0.05, kind: "Fresh" }],
+      [],
+      [
+        { name: "falafel", product: 7, title: "AH Terra Biologische falafel 325 g", quantity: 2 },
+        { name: "birthday candles" },
+      ],
+    );
+
+    expect(result.stderr).toBe("");
+    expect(result.code).toBe(0);
+    expect(quantities(await box.basket())).toEqual({ 2: 1, 7: 2 });
+    expect((await box.basket()).notes).toEqual([{ description: "birthday candles (Extra ×1)", quantity: 1 }]);
+  });
+
+  test("refuses an Extra without a name or with a quantity that isn't a whole number", async () => {
+    const box = await basketBox([{ webshopId: 7, title: "AH Terra Biologische falafel 325 g", priceBeforeBonus: 2.45 }]);
+    await box.recipe("Shakshuka", ["*1* egg"]);
+    await box.weekMenu([["Shakshuka", "", ""]]);
+
+    const result = await box.fill([{ recipe: "Shakshuka", line: "1 egg", kind: "Always in House" }], [], [{ product: 7 }, { name: "falafel", product: 7, quantity: 0.5 }]);
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("extra 1 has no name");
+    expect(result.stderr).toContain('extra "falafel" has quantity 0.5');
   });
 
   test("reads Staples with the webshop id in its own AH id column, as the Recipe Vault keeps them", async () => {
