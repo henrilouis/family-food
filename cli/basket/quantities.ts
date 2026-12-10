@@ -79,7 +79,9 @@ export async function planBasket(vault: string, weekStart: string, input: Basket
   for (const { recipe: recipeName, ingredient, times: count, optional: isOptional } of lines) {
     const line = lineText(ingredient);
     const name = ingredientName(ingredient.text);
-    const match = input.lines.find((m) => sameRecipe(m.recipe, recipeName) && sameLine(m.line, line));
+    const fits = (m: Match) => sameRecipe(m.recipe, recipeName) && sameLine(m.line, line);
+    // A Recipe may list the same line twice ("½ tsp salt" for the sauce and the batter): each takes its own entry when there is one.
+    const match = input.lines.find((m) => fits(m) && !used.has(m)) ?? input.lines.find(fits);
     if (match) used.add(match);
     if (isOptional && !match) {
       optional.add(`${recipeName}: ${line}`);

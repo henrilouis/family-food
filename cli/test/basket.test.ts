@@ -228,6 +228,21 @@ describe("food basket fill", () => {
     expect((await box.basket()).notes).toEqual([{ description: "birthday candles (Extra ×1)", quantity: 1 }]);
   });
 
+  test("takes one entry per line when a Recipe lists the same line twice", async () => {
+    const box = await basketBox([{ webshopId: 2, title: "AH Eieren 10 stuks", priceBeforeBonus: 3.49 }]);
+    await box.recipe("Shakshuka", ["*1* egg", "*½ tsp* salt", "*½ tsp* salt"]);
+    await box.weekMenu([["Shakshuka", "", ""]]);
+
+    const result = await box.fill([
+      { recipe: "Shakshuka", line: "*1* egg", product: 2, packFraction: 0.1, kind: "Fresh" },
+      { recipe: "Shakshuka", line: "*½ tsp* salt", kind: "Always in House" },
+      { recipe: "Shakshuka", line: "*½ tsp* salt", kind: "Always in House" },
+    ]);
+
+    expect(result.stderr).toBe("");
+    expect(result.code).toBe(0);
+  });
+
   test("refuses an Extra without a name or with a quantity that isn't a whole number", async () => {
     const box = await basketBox([{ webshopId: 7, title: "AH Terra Biologische falafel 325 g", priceBeforeBonus: 2.45 }]);
     await box.recipe("Shakshuka", ["*1* egg"]);
