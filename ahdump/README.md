@@ -5,7 +5,7 @@ The `food` CLI's way into Albert Heijn's unofficial app API. A small Go tool on 
 The CLI runs it through the AH gateway (`cli/adapters/ah/`); you rarely need to call it yourself.
 
 ```sh
-npm run build:ahdump          # needs Go; writes ahdump/ahdump (git-ignored)
+npm run build:ahdump          # needs Go; writes ahdump/ahdump, or ahdump.exe on Windows (git-ignored)
 (cd ahdump/third_party/appie-go && go test ./...)   # the patched login's tests
 ```
 

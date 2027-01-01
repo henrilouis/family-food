@@ -8,6 +8,8 @@ The Go package of [edeckers/appie-go](https://github.com/edeckers/appie-go) at c
 - `login.go`: `takeServerComponentsCode` takes the code from the body of `/login/ingelogd` (and `/login/api/login`), and the browser goes on to the success page.
 - `login_test.go`: `TestLoginReadsCodeFromServerComponentsPayload`.
 
+1 January 2027, for family-food: `login.go` opens the login page in the default browser on Windows too.
+
 Drop this copy, and pin a module version again in `../../go.mod`, once upstream handles the new login page.
 
 ```sh

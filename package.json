@@ -11,7 +11,7 @@
   },
   "scripts": {
     "test": "vitest run",
-    "build:ahdump": "go build -C ahdump -o ahdump .",
+    "build:ahdump": "go build -C ahdump .",
     "typecheck": "tsc"
   },
   "dependencies": {
