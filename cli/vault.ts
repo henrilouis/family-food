@@ -26,6 +26,11 @@ export class NoteError extends VaultError {
 /** A Recipe Vault note: its file name, properties and markdown body. */
 export type Note = { file: string; properties: Record<string, unknown>; body: string };
 
+/** A file's path in the vault as the CLI shows it, with "/" on every system: "Meals/Dahl.md". */
+export function pathInVault(vault: string, file: string): string {
+  return path.relative(vault, file).replaceAll(path.sep, "/");
+}
+
 export async function readNote(file: string): Promise<Note> {
   const text = (await readFile(file, "utf8")).replace(/\r\n/g, "\n");
   const match = text.match(/^---\n([\s\S]*?)\n---\n?/);

@@ -3,7 +3,7 @@ import path from "node:path";
 import type { MenuDay } from "./model.ts";
 import { addDays, dayLabel, localDate } from "./dates.ts";
 import { parseRecipeAmount } from "./amount.ts";
-import { findRecipeNote, linkTarget, NoteError, ONE_DINNER_SERVES, parseRecipe, parseWeekMenu, readNotes, readWeekMenuNotes, RECIPE_FOLDERS, weekStartOf, type Note } from "./vault.ts";
+import { findRecipeNote, linkTarget, NoteError, ONE_DINNER_SERVES, parseRecipe, parseWeekMenu, pathInVault, readNotes, readWeekMenuNotes, RECIPE_FOLDERS, weekStartOf, type Note } from "./vault.ts";
 
 /** A format problem in one Recipe Vault note. `file` is relative to the vault, e.g. "Meals/Dahl.md". */
 export type Problem = { file: string; message: string };
@@ -17,7 +17,7 @@ export type VaultCheck = { errors: Problem[]; warnings: Problem[] };
  */
 export async function checkVault(vault: string, { upcomingAt }: { upcomingAt?: Date } = {}): Promise<VaultCheck> {
   const check: VaultCheck = { errors: [], warnings: [] };
-  const relative = (note: Note) => path.relative(vault, note.file);
+  const relative = (note: Note) => pathInVault(vault, note.file);
   const error = (note: Note, message: string) => check.errors.push({ file: relative(note), message });
   const warning = (note: Note, message: string) => check.warnings.push({ file: relative(note), message });
 

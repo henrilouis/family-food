@@ -7,6 +7,7 @@ import {
   linkTarget,
   NoteError,
   parseWeekMenu,
+  pathInVault,
   readNotes,
   readWeekMenuNotes,
   RECIPE_FOLDERS,
@@ -190,24 +191,25 @@ export async function recordVerdict(vault: string, weekStart: string, verdict: s
   const novel = linkTarget(text(note.properties.novel) ?? "");
   if (!novel) throw new VaultError(`The Week Menu of ${weekStart} has no Novel Recipe to judge`);
   await setProperty(note.file, "novel_verdict", verdict);
-  const done = [`${path.relative(vault, note.file)}: novel_verdict: ${verdict}`];
+  const done = [`${pathInVault(vault, note.file)}: novel_verdict: ${verdict}`];
   const recipe = verdict === "not cooked" ? null : await findRecipeNote(vault, novel);
   if (recipe) {
     await setProperty(recipe.file, "novel", "false");
-    done.push(`${path.relative(vault, recipe.file)}: novel: false`);
+    done.push(`${pathInVault(vault, recipe.file)}: novel: false`);
   }
   return done;
 }
 
-/** Sets one property in a note's frontmatter to a one-line `value`, leaving every other line as it was. */
+/** Sets one property in a note's frontmatter to a one-line `value`, leaving every other line, and the note's line endings, as they were. */
 async function setProperty(file: string, key: string, value: string): Promise<void> {
   const text = await readFile(file, "utf8");
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const frontmatter = text.match(/^---\r?\n([\s\S]*?\r?\n)?---(\r?\n|$)/);
   if (!frontmatter) {
-    await writeFile(file, `---\n${key}: ${value}\n---\n${text}`);
+    await writeFile(file, `---${eol}${key}: ${value}${eol}---${eol}${text}`);
     return;
   }
-  const lines = (frontmatter[1] ?? "").split("\n").slice(0, -1);
+  const lines = (frontmatter[1] ?? "").split(/\r?\n/).slice(0, -1);
   const at = lines.findIndex((line) => line.startsWith(`${key}:`));
   if (at < 0) lines.push(`${key}: ${value}`);
   else {
@@ -216,7 +218,7 @@ async function setProperty(file: string, key: string, value: string): Promise<vo
     while (end < lines.length && /^[ \t]+\S|^-\s/.test(lines[end])) end++;
     lines.splice(at, end - at, `${key}: ${value}`);
   }
-  await writeFile(file, `---\n${lines.join("\n")}\n---${frontmatter[2]}${text.slice(frontmatter[0].length)}`);
+  await writeFile(file, `${["---", ...lines, "---"].join(eol)}${frontmatter[2]}${text.slice(frontmatter[0].length)}`);
 }
 /**
  * Deletes a Recipe's note and turns the Week Menus' links to it into plain text, so they keep its name
@@ -243,9 +245,9 @@ export async function deleteRecipe(vault: string, name: string): Promise<string[
       .join("\n");
     if (body === note.body) continue;
     await writeFile(note.file, text.slice(0, at) + body);
-    unlinked.push(path.relative(vault, note.file));
+    unlinked.push(pathInVault(vault, note.file));
   }
-  return [`Deleted ${path.relative(vault, recipe.file)}`, ...(unlinked.length ? [`Unlinked it in ${unlinked.join(", ")}`] : [])];
+  return [`Deleted ${pathInVault(vault, recipe.file)}`, ...(unlinked.length ? [`Unlinked it in ${unlinked.join(", ")}`] : [])];
 }
 
 /** The Locked Week Menu handed to `food plan write` doesn't make a Week Menu note. */
@@ -289,7 +291,7 @@ export async function writeWeekMenu(vault: string, weekMenu: LockedWeekMenu): Pr
     () => true,
     () => false,
   );
-  if (exists) throw new PlanInputError(`${path.relative(vault, file)} is already there: edit it instead`);
+  if (exists) throw new PlanInputError(`${pathInVault(vault, file)} is already there: edit it instead`);
 
   const link = (name: string | null | undefined) => (name ? `[[${name}]]` : "");
   const rows = days.map((day, i) => [
@@ -328,7 +330,7 @@ export async function writeWeekMenu(vault: string, weekMenu: LockedWeekMenu): Pr
   }
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, body);
-  return path.relative(vault, file);
+  return pathInVault(vault, file);
 }
 
 /** A markdown table with its columns lined up. */
@@ -363,7 +365,7 @@ async function review(vault: string, note: Note): Promise<Review> {
   const novel = linkTarget(text(note.properties.novel) ?? "");
   return {
     weekStart: weekStartOf(note),
-    file: path.relative(vault, note.file),
+    file: pathInVault(vault, note.file),
     novel,
     novelSource: text(note.properties.novel_source),
     novelVerdict: text(note.properties.novel_verdict),
@@ -382,7 +384,7 @@ async function weekMenuToPlan(vault: string, now: Date): Promise<WeekMenuToPlan>
   const weekStart = addDays(today, (6 - weekday + 7) % 7 || 7);
   const friday = addDays(weekStart, -1);
   const [year, month, day] = friday.split("-").map(Number);
-  const file = path.join(WEEK_MENUS, weekMenuName(weekStart));
+  const file = `${WEEK_MENUS}/${weekMenuName(weekStart)}`;
   return {
     weekStart,
     file,

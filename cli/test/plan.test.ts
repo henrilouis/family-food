@@ -148,6 +148,18 @@ describe("food plan verdict", () => {
     expect(context.rejectedSources).toEqual(["https://www.seriouseats.com/vegetable-biryani-5324853"]);
   });
 
+  test("keeps the line endings of a note written with Windows ones", async () => {
+    const { run, vault } = await sandbox();
+    const file = path.join(vault, "Week menus/Week 2026-11-21.md");
+    const before = (await readFile(file, "utf8")).replace(/\r?\n/g, "\r\n");
+    await writeFile(file, before);
+
+    const result = await run(["plan", "verdict", "2026-11-21", "kept"]);
+
+    expect(result.code).toBe(0);
+    expect(await readFile(file, "utf8")).toBe(before.replace(/novel_verdict:[^\r\n]*/, "novel_verdict: kept"));
+  });
+
   test("refuses a Week Menu without a Novel Recipe and an unknown verdict, writing nothing", async () => {
     const { run, vault } = await sandbox();
     const before = await read(vault, "Week menus/Week 2026-11-14.md");

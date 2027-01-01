@@ -170,7 +170,8 @@ describe("food ah login", () => {
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("Logged in to AH");
     const token = await stat(path.join(configDir, "ah-token.json"));
-    expect(token.mode & 0o777).toBe(0o600);
+    // Windows has no such file mode: there the user's own profile folder keeps other users out.
+    if (process.platform !== "win32") expect(token.mode & 0o777).toBe(0o600);
   });
 });
 
