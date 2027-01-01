@@ -491,7 +491,7 @@ describe("food basket fill", () => {
         "",
       ].join("\n"),
     );
-    expect((await box.run(["vault", "check", "--published"], { now: "2026-11-28T10:00" })).code).toBe(0);
+    expect((await box.run(["vault", "check", "--upcoming"], { now: "2026-11-28T10:00" })).code).toBe(0);
   });
 
   test("refuses a list that misses an ingredient line or names one that isn't on the Week Menu, and writes nothing", async () => {

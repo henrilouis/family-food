@@ -1,5 +1,7 @@
 # Recipe Vault stays markdown; the partner takes part through shared Apple Notes
 
+Superseded in part by ADR 0005: the shared Apple Notes are gone. The Recipe Vault staying markdown still holds.
+
 The partner keeps recipes in Apple Notes and the family once shared a Notes recipe list, so moving the Recipe Vault to Notes looks like the obvious choice. We keep the Recipe Vault as markdown in its own Obsidian vault in iCloud instead. The partner takes part only through a shared Notes folder, "Family food". It holds three notes: Food wishes (the one home of Wishes), This week (written by the agent) and Recipes to add (brought into the vault by `add-recipe`).
 
 Notes would cost too much:

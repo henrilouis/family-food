@@ -1,6 +1,6 @@
 ---
 name: add-recipe
-description: Add a Recipe to the Recipe Vault from a URL or pasted text, in English, metric and the vault's template. Use when an adult wants to add or save a recipe, to import the shared "Recipes to add" Apple Note, or when the Planning Session saves its Novel Recipe at lock.
+description: Add a Recipe to the Recipe Vault from a URL or pasted text, in English, metric and the vault's template. Use when an adult wants to add or save a recipe, or when the Planning Session saves its Novel Recipe at lock.
 ---
 
 # add-recipe
@@ -12,8 +12,7 @@ The vault is the `vault` path in `food config`. Its recipe folders are `Meals`, 
 ## Callers
 
 - **An adult** gives a URL or pastes a recipe. Write `novel: false`.
-- **The Planning Session**, at lock, hands over the chosen Novel Recipe with `novel: true`, the title it already linked from the Week Menu, and the folder `Meals`. Use that title exactly, so the Week Menu's link resolves. Skip step 8: the Planning Session publishes right after you. Report back the note's path, or why you refused.
-- **"Recipes to add"**: an adult asks to import the shared note. Follow [Recipes to add](#recipes-to-add), which runs the steps below once per item.
+- **The Planning Session**, at lock, hands over the chosen Novel Recipe with `novel: true`, the title it already linked from the Week Menu, and the folder `Meals`. Use that title exactly, so the Week Menu's link resolves. Report back the note's path, or why you refused.
 
 ## Steps
 
@@ -49,23 +48,9 @@ The vault is the `vault` path in `food config`. Its recipe folders are `Meals`, 
 7. **Check it**: run `food vault check --json` and fix every error and warning whose `file` is your note (`Meals/<Title>.md`, …). Problems in other notes aren't yours: mention them in the report and leave those notes as they are.
    Done when the check lists nothing for your note.
 
-8. **Publish when it shows**: run `food recipe published "<Title>"`. If it names a Week Menu, run `food publish`:
-   - exit 0, "This week note updated.": done.
-   - exit 0, "Warning: This week note not updated: …": the note stands; pass the message on.
-   - exit 1: check errors. Fix the ones in your note and run it again; report the others.
+8. **Report** in a few lines: the note's path and folder; for a Meal, the property values you guessed (`reviewed: false`, so the adult can correct them in the `Meal review` Base); any vegetarian swap; any amount or conversion you weren't sure of.
 
-9. **Report** in a few lines: the note's path and folder; for a Meal, the property values you guessed (`reviewed: false`, so the adult can correct them in the `Meal review` Base); any vegetarian swap; any amount or conversion you weren't sure of; the Publish result.
-
-Your writes are the new note (and fixes to it) and, for Recipes to add, removing imported items. Week Menus are history: read them, never edit them. Household, Staples and Products stay as they are.
-
-## Recipes to add
-
-1. `food notes recipes-to-add --json` lists the items: each URL alone, and a pasted recipe as one item. A pasted recipe with blank lines in it comes out as several consecutive items: treat those as one recipe and keep every piece's exact text for the removal. Exit 1 means Notes couldn't be read (Automation permission, folder or note missing): pass the reason on and stop here.
-2. Import each recipe with the steps above. Ask the questions for all items in one message where you can.
-3. After each successful import (step 7 done), remove its item or items, passing the exact listed text (a multi-line item is one argument with its newlines): `food notes recipes-to-add remove <item>... --json`.
-   - Exit 0: removed (`notFound` items were already gone).
-   - Exit 2: Notes won't take the change. From then on in this session, only read the note: collect every imported item's text, and end your report with "Please delete these from "Recipes to add" by hand:" and that list.
-4. Leave refused and failed items in the note; list each with its reason in the report.
+Your writes are the new note (and fixes to it). Week Menus are history: read them, never edit them. Household, Staples and Products stay as they are.
 
 ## The Recipe note
 

@@ -216,7 +216,7 @@ describe("food plan write", () => {
   };
 
   test("writes the Locked Week Menu note named after its Saturday, which passes the check once the Novel Recipe is saved", async () => {
-    const { run, vault, fake } = await sandbox();
+    const { run, vault } = await sandbox();
 
     const result = await run(["plan", "write", await writePlan(vault, plan)]);
     await meal(vault, "Shakshuka", "---\ncuisine: Middle Eastern\nnovel: true\n---\n# Shakshuka\n");
@@ -254,11 +254,7 @@ describe("food plan write", () => {
       ].join("\n"),
     );
     expect((await run(["vault", "check"])).code).toBe(0);
-    const notes = await fake("apple-notes");
-    expect((await run(["publish"], { now: "2026-11-28T10:00" })).code).toBe(0);
-    const thisWeek = JSON.parse(await readFile(path.join(notes, "notes.json"), "utf8"))["This week"];
-    expect(thisWeek).toContain("Sun 29 Nov: Shakshuka (new recipe)");
-    expect(thisWeek).toContain("Mon 30 Nov: Dahl with Naan (cook double)");
+    expect((await run(["vault", "check", "--upcoming"], { now: "2026-11-28T10:00" })).code).toBe(0);
   });
 
   test("a Novel Recipe cooked as a Double, and a week without one", async () => {
@@ -315,7 +311,7 @@ describe("food plan write", () => {
 const read = (vault: string, file: string) => readFile(path.join(vault, file), "utf8");
 
 describe("food recipe delete", () => {
-  test("deletes a 👎 Novel Recipe and unlinks it in the Week Menus, which keep its name, verdict and source and still publish", async () => {
+  test("deletes a 👎 Novel Recipe and unlinks it in the Week Menus, which keep its name, verdict and source and still pass the check", async () => {
     const { run, vault } = await sandbox();
     await run(["plan", "verdict", "2026-11-21", "rejected"]);
     const weekBefore = await read(vault, "Week menus/Week 2026-11-21.md");

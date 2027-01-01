@@ -1,11 +1,11 @@
 ---
 name: planning-session
-description: Lead the Planning Session that produces next week's Week Menu, from the Novel Recipe review to "lock it". Use when an adult says "plan the week" (or asks for a week menu or meal plan), or asks to change a Locked Week Menu.
+description: Lead the Planning Session that produces next week's Week Menu, from the Novel Recipe review to "lock it". Use when an adult says "plan the week" (or asks for a week menu or meal plan), with or without the dishes they want to eat, or asks to change a Locked Week Menu.
 ---
 
 # planning-session
 
-Lead one conversation that ends with the next Saturday → Friday Week Menu Locked, saved, Published and handed to `fill-basket`. Vocabulary is from `GLOSSARY.md`. The `food` CLI does everything deterministic; run it from this repo (`node cli/food.ts …` if `food` isn't on the PATH). The vault is the `vault` path in `food config`.
+Lead one conversation that ends with the next Saturday → Friday Week Menu Locked, saved, checked and handed to `fill-basket`. Vocabulary is from `GLOSSARY.md`. The `food` CLI does everything deterministic; run it from this repo (`node cli/food.ts …` if `food` isn't on the PATH). The vault is the `vault` path in `food config`.
 
 The conversation is the draft. Until the adult says "lock it", the only writes are the ones under [Writes before lock](#writes-before-lock), so an interrupted session leaves nothing half-written.
 
@@ -34,7 +34,7 @@ The conversation is the draft. Until the adult says "lock it", the only writes a
 7. No recipe containing a Household Preferences **Never** item (read the ingredient lists of every proposed dinner and side).
 
 **Soft rules**, highest first. When two conflict the higher one wins, and the proposal says which rule bent and why (also recorded in `## Notes` at lock):
-1. **Wishes**: honour at least one Wish a week.
+1. **Wishes**: honour every Wish given for this week; name any that can't be and why. No Wishes, nothing to honour.
 2. **Repeat window**: skip Meals with `inRepeatWindow: true`; otherwise prefer the oldest `lastPlanned` (null = longest ago).
 3. **Variety** across the four cooked dinners: distinct cuisines; a `base` value at most twice; no two consecutive cooked dinners sharing a base (`none` never clashes).
 4. **Season**: judge it yourself from today's date (the Netherlands); a tiebreaker.
@@ -76,7 +76,11 @@ Done when the verdict is recorded (or there was nothing to review) and you know 
 
 ### 3. Read the household's input
 
-- **Wishes**: `food notes wishes --json`. Exit 1 means Notes couldn't be read: say why, ask the adult for the Wishes, and go on. Sort each Wish into a vault Meal (match it to a name in `meals`), an idea for the Novel Recipe ("something with pumpkin"), or a constraint ("easy week").
+- **Wishes**: what the adult has said so far about what they want to eat ("plan the week, with the dahl and something with pumpkin"). They are optional: when there are none, don't ask for them or wait, and plan as usual. Sort each Wish:
+  - a dish in the vault: that Meal (match it to a name in `meals`), on the day they named if they did;
+  - a recipe URL, a dish that isn't in the vault, or an idea ("something with pumpkin"): this week's Novel Recipe. A URL is the Novel Recipe itself, once it passes step 3 of [candidates.md](candidates.md); there is no candidate search. With more than one of these, or when a Novel Recipe carries over or waits, ask which one it is this week;
+  - a constraint ("easy week", "nothing with rice");
+  - something to buy rather than cook ("falafel from the shop"): an Extra, for `fill-basket` at the hand-off. Write it in `## Notes` too.
 - **Household Preferences**: `<vault>/Household.md`, sections Never, Less and Kids. It may be empty.
 - **Staples**: `<vault>/Staples.md` (for step 6).
 
@@ -84,18 +88,18 @@ Done when every Wish is sorted and you have the Never items.
 
 ### 4. Propose the whole week, once
 
-Build the week from `meals` by the [rules](#rules-and-numbers): Doubles first (they are the scarce part), then the singles, then the Novel Recipe. Unless it carries over or waits, find the Novel Recipe candidates with [candidates.md](candidates.md), and put candidate 1 on Sunday.
+Build the week from `meals` by the [rules](#rules-and-numbers): the Wishes first, then the Doubles (they are the scarce part), then the singles, then the Novel Recipe. Unless the Novel Recipe carries over, waits or was given as a URL, find the Novel Recipe candidates with [candidates.md](candidates.md), and put candidate 1 on Sunday.
 
 One message shows:
 - The seven days: Day, Dinner, Side, Note (Novel / Double: cook / Double: 2nd day / Free Day), with each dinner's cuisine, base and active/total minutes.
-- The three candidates side by side, as [candidates.md](candidates.md) lists them (or the carried-over Novel Recipe).
-- The Wishes it honours, each soft rule it bends and why, and any hard rule it can't meet with the fixes.
+- The three candidates side by side, as [candidates.md](candidates.md) lists them (or the Novel Recipe that carries over, waits or was given as a URL).
+- The Wishes it honours and any it can't, each soft rule it bends and why, and any hard rule it can't meet with the fixes.
 
 Done when that message has every day, the candidates, and every bent or broken rule named.
 
 ### 5. Adjust
 
-Swap dishes, move the Free Day, pick another candidate, make the Novel Recipe the Monday Double (only if it meets the weekday budget and you judge it reheats well; then its day is "Novel, Double: cook" and Tuesday is its 2nd day). After each change re-check the hard rules and show the days that changed. "From now on" remarks become [standing edits](#standing-edits) straight away.
+Swap dishes, take in a Wish that comes up now, move the Free Day, pick another candidate, make the Novel Recipe the Monday Double (only if it meets the weekday budget and you judge it reheats well; then its day is "Novel, Double: cook" and Tuesday is its 2nd day). After each change re-check the hard rules and show the days that changed. "From now on" remarks become [standing edits](#standing-edits) straight away.
 
 Done when the adult agrees with the week.
 
@@ -117,14 +121,10 @@ Only on an explicit "lock it" (or the adult's clear equivalent).
 1. Run `food plan context` again. If `week.late` has become true, follow the [Late path](#late-path) before writing.
 2. Write the [Week Menu JSON](#the-week-menu-json) to a temp file and run `food plan write <file>`. Exit 1 names what doesn't fit; fix the JSON and run it again.
 3. **Save the Novel Recipe**, unless it carried over or waited (it is already in the vault): invoke the `add-recipe` skill with its URL (or text), `novel: true`, the title the Week Menu used, and the folder `Meals`. If add-recipe refuses it (meat), tell the adult, agree another candidate, edit the new note's Novel day row and its `novel` / `novel_source` properties, and invoke add-recipe again.
-4. **Delete the honoured Wishes**: `food notes wishes delete <wish>... --json`, each Wish exactly as listed. Exit 2 (or exit 1): Notes won't take the change; tell the adult to delete the `deleteByHand` Wishes (or all honoured ones) by hand, and list them.
-5. **Publish**: `food publish`.
-   - Exit 0, "This week note updated.": done.
-   - Exit 0, "Warning: This week note not updated: …": the Week Menu stands; tell the adult the partner's This week note is out of date.
-   - Exit 1: check errors. Fix those in this week's note or the new Recipe and run it again; report others.
-6. **Hand off**: invoke the `fill-basket` skill for the week of `week.weekStart`. On the Late path, pass on how the household shops (another AH slot or a store trip). The Week Menu is Locked whatever happens with AH there.
+4. **Check it**: `food vault check --upcoming`. Exit 1: fix the errors in this week's note or the new Recipe and run it again; report others.
+5. **Hand off**: invoke the `fill-basket` skill for the week of `week.weekStart`. Pass on the Extras among the Wishes and, on the Late path, how the household shops (another AH slot or a store trip). The Week Menu is Locked whatever happens with AH there.
 
-Done when the note is written, the Novel Recipe saved, the Wishes deleted or listed for deletion by hand, the week Published (or the adult told This week is out of date), and `fill-basket` started.
+Done when the note is written, the Novel Recipe saved, the check free of errors in them, and `fill-basket` started.
 
 ## The Week Menu JSON
 
@@ -166,4 +166,4 @@ When the session starts or locks after `week.orderBefore`:
 
 ## Changing a Locked Week Menu
 
-When an adult asks to change a Locked Week Menu (this week's or the next): edit its note in place. Change the day rows; the `novel` / `novel_source` properties when the Novel Recipe changes; `## Staples this week`; and add a `## Notes` line saying what changed. `## Basket` belongs to `fill-basket` and `novel_verdict` to the next review; leave both as they are. The hard rules still hold (the vault check catches a Double cook day whose dinner isn't `double: true`). Then run `food publish`, and if dinners or Staples changed after the Basket was filled, offer to run `fill-basket` again.
+When an adult asks to change a Locked Week Menu (this week's or the next): edit its note in place. Change the day rows; the `novel` / `novel_source` properties when the Novel Recipe changes; `## Staples this week`; and add a `## Notes` line saying what changed. `## Basket` belongs to `fill-basket` and `novel_verdict` to the next review; leave both as they are. The hard rules still hold (the vault check catches a Double cook day whose dinner isn't `double: true`). Then run `food vault check --upcoming` and fix its errors in this note, and if dinners or Staples changed after the Basket was filled, offer to run `fill-basket` again.

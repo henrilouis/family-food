@@ -17,10 +17,9 @@ The Recipes vault moves from iCloud Drive to Obsidian Sync, which carries it bet
    ```sh
    food config vault ~/Obsidian/Recipes
    food vault check
-   food publish
    ```
 
-From now on, keep Obsidian open on the Mac while the agent plans, adds recipes or fills the Basket. `food plan context`, `food basket lines` and `food publish` warn when it isn't running.
+From now on, keep Obsidian open on the Mac while the agent plans, adds recipes or fills the Basket. `food plan context` and `food basket lines` warn when it isn't running.
 
 ## 2. The iPhone
 

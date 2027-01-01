@@ -1,29 +1,28 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { MenuDay } from "./model.ts";
-import { dayLabel } from "./dates.ts";
+import { addDays, dayLabel, localDate } from "./dates.ts";
 import { parseRecipeAmount } from "./amount.ts";
-import { isPublished } from "./published.ts";
 import { findRecipeNote, linkTarget, NoteError, ONE_DINNER_SERVES, parseRecipe, parseWeekMenu, readNotes, readWeekMenuNotes, RECIPE_FOLDERS, weekStartOf, type Note } from "./vault.ts";
 
 /** A format problem in one Recipe Vault note. `file` is relative to the vault, e.g. "Meals/Dahl.md". */
 export type Problem = { file: string; message: string };
 
-/** Errors block Publish; warnings are only reported. */
+/** Errors must be fixed (the check fails); warnings are only reported. */
 export type VaultCheck = { errors: Problem[]; warnings: Problem[] };
 
 /**
- * Checks the whole Recipe Vault or, with `publishing`, only the Week Menus a Publish at that time
- * would send and the Recipes and Sides they link to.
+ * Checks the whole Recipe Vault or, with `upcomingAt`, only the Week Menus current or upcoming at that time
+ * (ending on or after that day) and the Recipes and Sides they link to.
  */
-export async function checkVault(vault: string, { publishing }: { publishing?: Date } = {}): Promise<VaultCheck> {
+export async function checkVault(vault: string, { upcomingAt }: { upcomingAt?: Date } = {}): Promise<VaultCheck> {
   const check: VaultCheck = { errors: [], warnings: [] };
   const relative = (note: Note) => path.relative(vault, note.file);
   const error = (note: Note, message: string) => check.errors.push({ file: relative(note), message });
   const warning = (note: Note, message: string) => check.warnings.push({ file: relative(note), message });
 
   const allWeekMenus = await readWeekMenuNotes(vault);
-  const weekMenus = allWeekMenus.filter((note) => !publishing || isPublished(weekStartOf(note), publishing));
+  const weekMenus = allWeekMenus.filter((note) => !upcomingAt || addDays(weekStartOf(note), 6) >= localDate(upcomingAt));
   const judgedNovels = new Set(allWeekMenus.flatMap(judgedNovel));
   const recipes = new Map<string, Note>();
   for (const note of weekMenus.sort((a, b) => a.file.localeCompare(b.file))) {
@@ -55,7 +54,7 @@ export async function checkVault(vault: string, { publishing }: { publishing?: D
     }
   }
 
-  if (!publishing) {
+  if (!upcomingAt) {
     for (const folder of RECIPE_NOTE_FOLDERS) {
       for (const note of await readNotes(path.join(vault, folder))) recipes.set(note.file, note);
     }

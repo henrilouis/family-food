@@ -10,7 +10,7 @@ const sampleVaultDir = path.join(repo, "samples/Recipes");
 export type RunResult = { code: number; stdout: string; stderr: string };
 
 /** Adapters with a local-folder fake (see `cli/adapters/`). */
-export type FakeAdapter = "ah" | "apple-notes" | "obsidian";
+export type FakeAdapter = "ah" | "obsidian";
 
 export type Sandbox = {
   /** The temp copy of the sample Recipe Vault. */

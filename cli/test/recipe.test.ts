@@ -35,33 +35,6 @@ async function site(routes: Record<string, Route>): Promise<{ url: (p: string) =
   return { url: (p) => `http://127.0.0.1:${port}${p}`, requests };
 }
 
-describe("food recipe published", () => {
-  test("names the published Week Menus that link the Recipe, as a dinner or a side", async () => {
-    const { run } = await sandbox();
-
-    const dinner = await run(["recipe", "published", "Dahl", "--json"], { now: "2026-11-21T10:00" });
-    const side = await run(["recipe", "published", "Naan", "--json"], { now: "2026-11-20T10:00" });
-
-    expect(dinner.stderr).toBe("");
-    expect(dinner.code).toBe(0);
-    expect(JSON.parse(dinner.stdout)).toEqual({ recipe: "Dahl", weekMenus: ["2026-11-21"] });
-    expect(JSON.parse(side.stdout)).toEqual({ recipe: "Naan", weekMenus: ["2026-11-14", "2026-11-21"] });
-  });
-
-  test("gives none for a Recipe no published Week Menu links", async () => {
-    const { run } = await sandbox();
-
-    const json = await run(["recipe", "published", "Lemony Chickpea Stew", "--json"], { now: "2026-11-21T10:00" });
-    const text = await run(["recipe", "published", "Lemony Chickpea Stew"], { now: "2026-11-21T10:00" });
-    const textPublished = await run(["recipe", "published", "Dahl"], { now: "2026-11-21T10:00" });
-
-    expect(JSON.parse(json.stdout)).toEqual({ recipe: "Lemony Chickpea Stew", weekMenus: [] });
-    expect(text.code).toBe(0);
-    expect(text.stdout).toMatch(/Lemony Chickpea Stew isn't on a published Week Menu/);
-    expect(textPublished.stdout).toMatch(/Dahl is on the published Week Menu of 2026-11-21: run `food publish`/);
-  });
-});
-
 describe("food recipe fetch", () => {
   test("reads the schema.org Recipe on an open recipe site's page, cleaned up for the skill", async () => {
     const { run } = await sandbox();

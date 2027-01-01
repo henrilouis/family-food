@@ -142,13 +142,6 @@ export function coversBothDays(note: Note): boolean {
   return double === true && typeof serves === "number" && serves > ONE_DINNER_SERVES;
 }
 
-/** The Recipe or Side a Week Menu links to by `name`. */
-export async function readRecipe(vault: string, name: string): Promise<Recipe> {
-  const note = await findRecipeNote(vault, name);
-  if (!note) throw new VaultError(`No Recipe "${name}" in ${RECIPE_FOLDERS.join(" or ")}`);
-  return parseRecipe(name, note);
-}
-
 /** The note of the Recipe or Side a Week Menu links to by `name`; null if there is none. */
 export async function findRecipeNote(vault: string, name: string): Promise<Note | null> {
   for (const folder of RECIPE_FOLDERS) {

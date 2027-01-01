@@ -3,7 +3,6 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { allerhandeRecipeId } from "./adapters/ah/allerhande.ts";
 import { ahGateway } from "./adapters/ah/gateway.ts";
-import { familyNotes, FOOD_WISHES, RECIPES_TO_ADD, type Deletion } from "./adapters/apple-notes/notes.ts";
 import { obsidianWarning } from "./adapters/obsidian.ts";
 import { parseMeasure } from "./amount.ts";
 import { exitCode, fillBasket } from "./basket/fill.ts";
@@ -15,8 +14,6 @@ import { readConfig, writeConfig } from "./config.ts";
 import { readJsonFile } from "./json-file.ts";
 import { listBasketLines, PinInputError, pinProducts, type PinnedProduct } from "./pinned-products.ts";
 import { deleteRecipe, planContext, recordVerdict, siteTrackRecord, writeWeekMenu, type LockedWeekMenu } from "./plan.ts";
-import { publish } from "./publish.ts";
-import { publishedWeekMenusWith } from "./published.ts";
 import { fetchRecipePage, RecipePageError, RecipePageRefused } from "./recipe-page.ts";
 import { UserError } from "./user-error.ts";
 
@@ -25,13 +22,10 @@ const usage = `Usage: food <command>
 Commands:
   config vault <path>   Set the Recipe Vault path in the local config
   config                Show the local config
-  vault check [--published] [--json]
-                        Check the Recipe Vault's format: errors (exit 1, block Publish) and warnings.
-                        --published checks only the Week Menus and Recipes a Publish would send;
+  vault check [--upcoming] [--json]
+                        Check the Recipe Vault's format: errors (exit 1) and warnings.
+                        --upcoming checks only the current and upcoming Week Menus and the Recipes they use;
                         --json prints {"errors": [...], "warnings": [...]} with {file, message} items
-  publish               Send the current and upcoming Week Menus to the shared "This week" Apple Note:
-                        vault check (errors stop it, exit 1), then rewrite the note (a failure there warns,
-                        exit stays 0)
   ah login              Log in to Albert Heijn in your browser (once; the token stays on this Mac)
   ah refresh            Renew the AH login now (says so when you need to log in again)
   ah search <query> [--need <amount>]
@@ -72,25 +66,12 @@ Commands:
                         Take products (all of the line, or that many packs) and free-text notes out of Mijn lijst,
                         whatever added them; prints what was removed and what wasn't there. Refuses while an
                         order is open for changes in the AH app
-  notes wishes [--json] List the Wishes in the shared Apple Note "Food wishes", one per line
-  notes wishes delete <wish>... [--json]
-                        Delete Wishes once a Week Menu honours them
-  notes recipes-to-add [--json]
-                        List the items in "Recipes to add": each URL, and each pasted recipe as one item
-  notes recipes-to-add remove <item>... [--json]
-                        Remove items once imported (give them exactly as listed)
-                        Deleting prints {"deleted", "notFound", "deleteByHand", "error"} with --json.
-                        Exit 2 when Notes won't take the change: delete the "deleteByHand" items by hand.
-                        (food publish also rewrites the "This week" note; a failure there only warns)
   recipe fetch <url>    Read the schema.org Recipe on an open recipe site's page (JSON, with its rating out
                         of 5 and how many rated it), fetched with an honest User-Agent; an Allerhande recipe
                         (ah.nl/allerhande/recept/R-R<number>) is read through AH's app API in the same shape.
                         Exit 2: a site food never fetches from (NYT Cooking, Serious Eats, The Guardian) or
                         another ah.nl page: ask for the recipe text instead.
                         Exit 3: no recipe data (fetch failed or none on the page): read the page another way
-  recipe published <name> [--json]
-                        Name the published Week Menus that link Recipe <name> (as a dinner or a side):
-                        if there are any, an edit to it needs \`food publish\`
   recipe delete <name>  Delete a Recipe (a 👎 Novel Recipe) and turn the Week Menus' links to it into plain text
   plan context          What a Planning Session needs (JSON): the week to plan (the next Saturday; late once
                         the Friday before is past 12:00), the Novel Recipe to review, the last 3 Week Menus'
@@ -105,7 +86,7 @@ Commands:
                         ({weekStart, novelSource, days: [7 × {dinner, side, novel, double: "cook"|"second"}],
                         staples: ["Skip: milk ×1"], notes: [...]}); refuses when the note is already there
 
-plan context, basket lines and publish warn (on stderr; publish on stdout) when Obsidian isn't running on this Mac:
+plan context and basket lines warn (on stderr) when Obsidian isn't running on this Mac:
 Obsidian Sync only syncs the Recipe Vault while it runs.
 `;
 
@@ -147,23 +128,18 @@ async function main(args: string[]): Promise<void> {
       if (sub !== "check") throw new UsageError(usage);
       const { values } = parseArgs({
         args: flags,
-        options: { published: { type: "boolean", default: false }, json: { type: "boolean", default: false } },
+        options: { upcoming: { type: "boolean", default: false }, json: { type: "boolean", default: false } },
       });
-      const check = await checkVault(await vaultPath(), { publishing: values.published ? now() : undefined });
+      const check = await checkVault(await vaultPath(), { upcomingAt: values.upcoming ? now() : undefined });
       if (values.json) printJson(check);
       else print(formatCheck(check));
       if (check.errors.length > 0) process.exitCode = 1;
       return;
     }
-    case "publish":
-      if (!(await publish(await vaultPath(), now(), (line) => printLines([line])))) process.exitCode = 1;
-      return;
     case "ah":
       return ah(rest);
     case "basket":
       return basket(rest);
-    case "notes":
-      return notes(rest);
     case "recipe":
       return recipe(rest);
     case "plan":
@@ -212,67 +188,9 @@ async function plan(args: string[]): Promise<void> {
   }
 }
 
-async function notes(args: string[]): Promise<void> {
-  const [note, ...rest] = args;
-  const family = familyNotes(await readConfig());
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { json: { type: "boolean", default: false } } });
-  const [action, ...items] = positionals;
-  const report = (name: string, deletion: Deletion) => {
-    if (values.json) printJson(deletion);
-    else printLines(formatDeletion(name, deletion));
-    // 2: Notes wouldn't take the change; the skills fall back to reading only and list `deleteByHand` for an adult.
-    if (deletion.deleteByHand.length > 0) process.exitCode = 2;
-  };
-  switch (note) {
-    case "wishes": {
-      if (action === "delete" && items.length > 0) return report(FOOD_WISHES, await family.deleteWishes(items));
-      if (action !== undefined) throw new UsageError(usage);
-      const wishes = await family.wishes();
-      if (values.json) printJson(wishes);
-      else printLines(wishes);
-      return;
-    }
-    case "recipes-to-add": {
-      if (action === "remove" && items.length > 0) return report(RECIPES_TO_ADD, await family.removeRecipesToAdd(items));
-      if (action !== undefined) throw new UsageError(usage);
-      const recipes = await family.recipesToAdd();
-      if (values.json) printJson(recipes);
-      else printLines(recipes.map((item) => item + "\n"));
-      return;
-    }
-    default:
-      throw new UsageError(usage);
-  }
-}
-
-function formatDeletion(note: string, { deleted, notFound, deleteByHand, error }: Deletion): string[] {
-  const lines = [
-    ...deleted.map((item) => `Deleted from ${note}: ${item}`),
-    ...notFound.map((item) => `Not in ${note}: ${item}`),
-  ];
-  if (deleteByHand.length > 0) {
-    lines.push(`Could not change the Apple Note "${note}": ${error}`, `Please delete these from "${note}" by hand:`);
-    lines.push(...deleteByHand.map((item) => `- ${item.replace(/\n/g, "\n  ")}`));
-  }
-  return lines;
-}
-
 async function recipe(args: string[]): Promise<void> {
   const [command, ...rest] = args;
   switch (command) {
-    case "published": {
-      const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { json: { type: "boolean", default: false } } });
-      if (positionals.length !== 1) throw new UsageError(usage);
-      const [name] = positionals;
-      const weekMenus = await publishedWeekMenusWith(await vaultPath(), name, now());
-      if (values.json) print(JSON.stringify({ recipe: name, weekMenus }) + "\n");
-      else if (weekMenus.length === 0) printLines([`${name} isn't on a published Week Menu: no Publish needed.`]);
-      else {
-        const menus = weekMenus.length === 1 ? `Week Menu of ${weekMenus[0]}` : `Week Menus of ${weekMenus.join(", ")}`;
-        printLines([`${name} is on the published ${menus}: run \`food publish\`.`]);
-      }
-      return;
-    }
     case "delete": {
       if (rest.length !== 1) throw new UsageError(usage);
       printLines(await deleteRecipe(await vaultPath(), rest[0]));

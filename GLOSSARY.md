@@ -39,7 +39,7 @@ The family's standing food rules: ingredients never to plan, ingredients to plan
 _Avoid_: Kid rules, dislikes list
 
 **Wish**:
-A request from either adult for an upcoming Week Menu: a Recipe from the Recipe Vault, an idea for the Novel Recipe, or a constraint such as "easy week". A Wish is gone once a Week Menu honours it.
+Something the adults say they want to eat, optionally given at the start of a Planning Session: a Recipe from the Recipe Vault, an idea for the Novel Recipe, or a constraint such as "easy week". It counts for that Week Menu only.
 _Avoid_: Request, suggestion
 
 **Planning Session**:
@@ -78,9 +78,3 @@ _Avoid_: Pantry item
 
 **Always in House**:
 Said of a recipe ingredient that is never bought or asked about (salt, oil, everyday spices) until someone says it is running low.
-
-### Sharing
-
-**Publish**:
-To send the current and upcoming Week Menus to the shared "This week" note, for the adult who doesn't use the Recipe Vault. Edits reach that note only when they are published.
-_Avoid_: Sync, push, deploy

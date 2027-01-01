@@ -9,7 +9,6 @@ The household's dinner planning and Albert Heijn Basket. The Recipe Vault syncs 
 - `samples/`: a small sample Recipe Vault and sample fill-basket matches (`samples/basket/`), used by the tests
 - `docs/obsidian-sync-setup.md`: moving the vault to Obsidian Sync, and setting up the iPhone and the Boox
 - `docs/meal-properties.md`: the Meal properties and the fixed `cuisine` and `base` lists, which `food vault check` reads
-- `docs/apple-notes.md`: the shared "Family food" Apple Notes, the `food notes` commands and the checks to do by hand
 - `docs/backfill.md`: how the real recipes were moved into the Recipes vault, and what was decided on the way
 
 ## Setup
@@ -18,10 +17,9 @@ The household's dinner planning and Albert Heijn Basket. The Recipe Vault syncs 
 npm install
 npm link                                  # puts `food` on your PATH
 food config vault ~/Obsidian/Recipes
-food publish                              # after editing in Obsidian: send the Week Menus to the This week note
 ```
 
-Keep Obsidian open on the Mac while working: Obsidian Sync only syncs while it runs. `food plan context`, `food basket lines` and `food publish` warn when it doesn't.
+Keep Obsidian open on the Mac while working: Obsidian Sync only syncs while it runs. `food plan context` and `food basket lines` warn when it doesn't.
 
 ## Albert Heijn
 
@@ -51,43 +49,31 @@ Say "fill the Basket" to the agent (the Planning Session does it after "lock it"
 
 The AH token is kept in the local config folder with mode 600, never in the Recipe Vault. The tests use a fake AH; `ahdump/README.md` lists the checks to do by hand against the live API.
 
-## Apple Notes
-
-```sh
-food notes wishes --json                       # the Wishes in "Food wishes"
-food notes wishes delete "Pasta pesto" --json  # exit 2 + "deleteByHand" when Notes won't take the change
-food notes recipes-to-add --json               # URLs and pasted recipes in "Recipes to add"
-```
-
-`food publish` rewrites the "This week" note. See `docs/apple-notes.md`, including the checks to do by hand against the real shared folder.
-
 ## Adding recipes
 
-Ask the agent to add a recipe (a URL or pasted text), or to import "Recipes to add": the `add-recipe` skill (`.agents/skills/add-recipe/SKILL.md`) writes it to the vault in the template. It replaces the old work vault's copy of that skill. The CLI parts it uses:
+Ask the agent to add a recipe (a URL or pasted text): the `add-recipe` skill (`.agents/skills/add-recipe/SKILL.md`) writes it to the vault in the template. It replaces the old work vault's copy of that skill. The CLI parts it uses:
 
 ```sh
 food recipe fetch https://cookieandkate.com/best-lentil-soup-recipe/   # the page's schema.org Recipe (and rating) as JSON
-food recipe published "Best Lentil Soup"                                # is it on a published Week Menu?
 ```
 
 `food recipe fetch` says who it is (an honest User-Agent) and never fetches from NYT Cooking, Serious Eats or The Guardian, whose robots.txt blocks AI agents; paste those recipes instead. Allerhande recipes (`ah.nl/allerhande/recept/R-R…`) are read through AH's app API instead, because ah.nl blocks automated reads of its pages. Under tests it fetches only from local test pages.
 
 ## Planning the week
 
-Say "plan the week" to the agent: the `planning-session` skill (`.agents/skills/planning-session/SKILL.md`) reviews last week's Novel Recipe, proposes next week's Week Menu with three Novel Recipe candidates, settles the Staples and, on "lock it", writes the Week Menu, saves the Novel Recipe through `add-recipe`, deletes the honoured Wishes, Publishes and hands off to fill-basket. It replaces the old work vault's `week-menu` skill. The CLI parts it uses:
+Say "plan the week" to the agent, if you like with what you want to eat ("plan the week, with the dahl, something with pumpkin and an easy Monday"): the `planning-session` skill (`.agents/skills/planning-session/SKILL.md`) reviews last week's Novel Recipe, proposes next week's Week Menu around those Wishes with three Novel Recipe candidates, settles the Staples and, on "lock it", writes the Week Menu, saves the Novel Recipe through `add-recipe`, checks the vault and hands off to fill-basket. It replaces the old work vault's `week-menu` skill. The CLI parts it uses:
 
 ```sh
 food plan context                          # the week to plan, the Novel Recipe to review, the repeat window, the Meals (JSON)
 food plan verdict 2026-11-21 kept          # kept | rejected | "not cooked"
 food plan sites                            # each recipe site's Novel Recipes kept / rejected / not cooked, and its Meals (JSON)
-food recipe delete "Vegetable Biryani"     # after a confirmed 👎; the Week Menus keep its name as plain text,
-                                           # which This week shows as "Vegetable Biryani (deleted)"
+food recipe delete "Vegetable Biryani"     # after a confirmed 👎; the Week Menus keep its name as plain text
 food plan write week-menu.json             # the Locked Week Menu note
 ```
 
 ## Local config
 
-The local config lives in `~/Library/Application Support/family-food/` (`FOOD_CONFIG_DIR` overrides it). `FOOD_NOW` fixes the CLI's clock. The config's `fakes` key swaps an adapter for its fake, which keeps its state as JSON files in the folder given (`{ "fakes": { "ah": "/tmp/x/ah", "apple-notes": "/tmp/x/notes", "obsidian": "/tmp/x/obsidian" } }`); the tests use this.
+The local config lives in `~/Library/Application Support/family-food/` (`FOOD_CONFIG_DIR` overrides it). `FOOD_NOW` fixes the CLI's clock. The config's `fakes` key swaps an adapter for its fake, which keeps its state as JSON files in the folder given (`{ "fakes": { "ah": "/tmp/x/ah", "obsidian": "/tmp/x/obsidian" } }`); the tests use this.
 
 ## Tests
 
@@ -96,4 +82,4 @@ npm test
 npm run typecheck
 ```
 
-`vitest.config.ts` sets `FOOD_FAKES_ONLY=1` for every test and the CLI processes they start: the real AH, Apple Notes and recipe sites off this Mac then refuse, so a test that forgets its fake reaches nothing real, and Obsidian counts as running.
+`vitest.config.ts` sets `FOOD_FAKES_ONLY=1` for every test and the CLI processes they start: the real AH and recipe sites off this Mac then refuse, so a test that forgets its fake reaches nothing real, and Obsidian counts as running.

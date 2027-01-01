@@ -11,7 +11,7 @@ Your writes are Products.md (through `food products pin`) and Mijn lijst (throug
 
 ## Callers
 
-- **The Planning Session**, at lock, names the week (`week_start`). On the Late path it also says how the household shops: another AH slot (fill Mijn lijst as usual; the checkout is into that slot) or a store trip (Mijn lijst is then the shopping list in the AH app; leave out the checkout reminder).
+- **The Planning Session**, at lock, names the week (`week_start`). On the Late path it also says how the household shops: another AH slot (fill Mijn lijst as usual; the checkout is into that slot) or a store trip (Mijn lijst is then the shopping list in the AH app; leave out the checkout reminder). It also passes on any [Extras](#extras) the adults asked for.
 - **An adult**: "fill the Basket". Also run again after a Locked Week Menu changed: the CLI adds only the difference and takes out of Mijn lijst what an earlier run added that is no longer needed.
 - **An adult**: "take X out of the Basket". See [Removing items](#removing-items).
 

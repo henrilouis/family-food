@@ -1,6 +1,6 @@
 # Novel Recipe candidates
 
-Find the **3** candidates for this week's Novel Recipe (the number is in [SKILL.md](SKILL.md#rules-and-numbers)), check each one, rank them and show them side by side. Run this only when no Novel Recipe carries over or waits.
+Find the **3** candidates for this week's Novel Recipe (the number is in [SKILL.md](SKILL.md#rules-and-numbers)), check each one, rank them and show them side by side. Run this only when no Novel Recipe carries over, waits or was given as a URL; a given URL goes through step 3 alone.
 
 ## 1. Name the week's gaps
 
